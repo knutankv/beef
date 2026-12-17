@@ -14,6 +14,7 @@
     <div class="spacer"></div>
     <button class="hbtn" id="btnExamples">📂 Examples</button>
     <button class="hbtn" id="btnLoad">📤 Open .beef</button>
+    <button class="hbtn" id="btnImport" title="Import an Abaqus or NovaFrame .inp file (format detected from the content)">📥 Import .inp</button>
     <button class="hbtn" id="btnSave">💾 Save .beef</button>
     <button class="hbtn" id="btnCode">🐍 Python script</button>
     <button class="hbtn" id="btnHelp">? Help</button>
@@ -223,7 +224,7 @@
   <p>Analyses run as jobs in the Python session. The drawer at the bottom shows each job's output (the same text appears in the terminal), lets you cancel jobs, and has a Python console with <code>eldef</code>, <code>analysis</code>, <code>result</code>, <code>np</code>, <code>fe</code> and <code>beef</code>.</p>
   <p><b>Solver:</b> <i>beef</i> uses beef's Analysis directly. <i>sparse</i> uses beef's element and feature matrices with sparse assembly and solvers (modal: undamped modes; linear static) — much faster for large models. <i>auto</i> picks sparse above <span id="largeDofs"></span> DOFs for those two analysis types.</p>
   <h4>Files</h4>
-  <p><b>.beef</b> files hold the model as JSON (Open/Save). The Examples list shows the .beef files in the examples folder of <code>beef.gui</code> (and folders in <code>BEEF_GUI_EXAMPLES</code>). <b>Python script</b> exports the model and analysis as a plain beef script.</p>
+  <p><b>.beef</b> files hold the model as JSON (Open/Save). The Examples list shows the .beef files in the examples folder of <code>beef.gui</code> (and folders in <code>BEEF_GUI_EXAMPLES</code>). <b>Python script</b> exports the model and analysis as a plain beef script. <b>Import .inp</b> reads an Abaqus input file with <code>fe.read_abaqus</code> (nodes, beam/truss elements, sections and their n1 orientation, boundary conditions, MPCs/ties/couplings/connectors, springs, dashpots, point masses, nodal loads and GRAV/PX/PY/PZ distributed loads) or a NovaFrame <code>.inp</code> file with <code>fe.Part.from_novaframe</code> (geometry only, placeholder section). What could not be imported is listed in the log and in the model notes. <code>*INCLUDE</code> files are not read in the GUI; use <code>fe.Part.from_abaqus(path)</code> in the console for those.</p>
   <h4>DOF indices</h4>
   <p>2D node: <code>0</code>=ux, <code>1</code>=uy, <code>2</code>=rz. &nbsp; 3D node: <code>0</code>=ux, <code>1</code>=uy, <code>2</code>=uz, <code>3</code>=rx, <code>4</code>=ry, <code>5</code>=rz.</p>
 </div></div>

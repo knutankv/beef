@@ -119,6 +119,7 @@ pre.code{background:#0a0d12;border:1px solid var(--line);border-radius:8px;paddi
 .toast.show{opacity:1;transform:translateX(-50%) translateY(-4px)}
 .toast.err{border-color:var(--red)}
 .toast.ok{border-color:var(--good)}
+.toast.warn{border-color:var(--yellow)}
 
 .modal{position:fixed;inset:0;background:rgba(5,8,12,.72);display:none;align-items:center;justify-content:center;z-index:60}
 .modal.show{display:flex}

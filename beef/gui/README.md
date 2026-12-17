@@ -64,6 +64,21 @@ modal and linear static analysis above 1500 DOFs.
 `beef/gui/examples/` and in the folders listed in the `BEEF_GUI_EXAMPLES` environment variable (separated by
 `;` on Windows, `:` elsewhere) — add your own models there.
 
+*Import .inp* reads Abaqus and NovaFrame input files (the format is detected from the content):
+
+- **Abaqus** (`fe.read_abaqus`, the same reader as `fe.Part.from_abaqus`): nodes, beam and truss elements
+  (three-node elements become two-node elements), parts/instances, sections with materials (`*BEAM SECTION`
+  RECT/CIRC/PIPE/BOX/I, `*BEAM GENERAL SECTION`, `*SOLID SECTION`), element orientation (n1 of the section,
+  orientation nodes, Abaqus default n1 = (0, 0, −1)) as section `e2`, `*BOUNDARY`, connections (`*MPC`, `*TIE`,
+  kinematic couplings, rigid bodies, constrained connector components), springs, dashpots, point masses, rotary
+  inertia and connector elasticity/damping (oriented ones as matrix features), `*CLOAD` and `*DLOAD`
+  (GRAV, PX, PY, PZ). The first step's procedure sets the analysis type. beef constraints make DOFs equal, so
+  rigid connections between nodes at different positions become stiff beam elements (section `rigid_link`).
+  Everything that could not be imported is listed in the log and in the model's `notes`. `*INCLUDE` files are not
+  read in the GUI; use `fe.Part.from_abaqus(path)` for those.
+- **NovaFrame** (`fe.Part.from_novaframe`): geometry only (`NODEINS` and `ELEMINS` records). All elements get one
+  placeholder section, `generic`, whose properties you then edit.
+
 Included: small 2D/3D teaching models and the Bergsøysund floating bridge (truss part of the Abaqus model used
 in the WAWI examples, 1210 nodes; see the `notes` field in the file for how it was derived).
 
@@ -85,6 +100,7 @@ beef/gui/
   solve.py      runs analyses, section forces, reactions
   sparse.py     sparse assembly and solvers for large models
   examples.py   lists/loads the .beef example files
+  importers.py  Abaqus / NovaFrame .inp files -> GUI model
   examples/     *.beef example models
   static/       index.html, app.css, app.js
 ```

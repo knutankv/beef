@@ -545,6 +545,23 @@ $('#btnLoad').onclick=()=>{
     r.readAsText(f); };
   inp.click();
 };
+$('#btnImport').onclick=()=>{
+  const inp=document.createElement('input'); inp.type='file'; inp.accept='.inp,.txt';
+  inp.onchange=()=>{ const f=inp.files[0]; if(!f) return; const r=new FileReader();
+    r.onload=async()=>{
+      try{
+        toast('Importing '+f.name+' …');
+        const m=await runJob('import_inp',{text:r.result, name:f.name.replace(/\.[^.]+$/,'')});
+        const warnings=m.warnings||[]; delete m.warnings;
+        loadModel(m); fitView();
+        toast(`Imported ${m.nodes.length} nodes, ${m.elements.length} elements`
+              +(warnings.length? ` — ${warnings.length} warning(s), see the log and the model notes` : ''), warnings.length?'warn':'ok');
+        if(warnings.length) $('#drawer').classList.add('open');
+      }catch(e){ toast(e.message,'err'); }
+    };
+    r.readAsText(f); };
+  inp.click();
+};
 function loadModel(d){
   M=Object.assign(blankModel(d.domain||'3d'),d);
   M.analysis=Object.assign(blankModel().analysis, d.analysis||{});

@@ -42,6 +42,7 @@ from .eldef import *
 
 from .force import *
 from .step import *
+from .abaqus import *
 
 from .analysis import *
 from .results import *

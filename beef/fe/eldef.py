@@ -1487,7 +1487,102 @@ class Part(ElDef):
         element_matrix = np.array(elem_rows, dtype=int)
 
         return cls(node_matrix, element_matrix, **kwargs)
-    
+
+
+    @classmethod
+    def from_abaqus(cls, path, return_forces=False, rigid_factor=100.0, verbose=True, **kwargs):
+        '''
+        Create a `Part` from an Abaqus input (.inp) file.
+
+        Nodes, two-node beam and truss elements, sections (with materials and the n1 orientation of the
+        elements), boundary conditions, connections (MPCs, ties, couplings, rigid bodies and connectors),
+        springs, dashpots and point masses are imported; nodal loads (`*CLOAD`) and distributed loads
+        (`*DLOAD` GRAV, PX, PY, PZ) are converted to `Force` objects. See `beef.fe.abaqus` for the supported
+        keywords and how they are represented. Parts that cannot be represented are reported as warnings.
+
+        Arguments
+        ----------
+        path : str
+            path to the .inp file
+        return_forces : False, optional
+            if True, the forces (list of `Force` objects) are returned together with the part
+        rigid_factor : 100.0, optional
+            stiffness of the rigid links (stiff beam elements used for rigid connections between nodes at
+            different positions) relative to the stiffest section of the model
+        verbose : True, optional
+            whether or not to print the warnings from the import
+        **kwargs
+            passed to `Part` (e.g. `include_linear_kg`, `constraint_type`)
+
+        Returns
+        -------
+        part : Part
+        forces : list of Force
+            only if `return_forces` is True
+
+        Notes
+        -------
+        The data read from the file, including the warnings, are available as `part.abaqus`
+        (see `beef.fe.read_abaqus`).
+        '''
+        from .abaqus import read_abaqus
+        from .constraint import Constraint
+        from .features import Spring, Dashpot, PointMass, CustomMatrix
+        from .force import Force, create_nodal_load_from_element_load
+
+        data = read_abaqus(path, rigid_factor=rigid_factor)
+        if verbose:
+            for w in data['warnings']:
+                print(f'Abaqus import: {w}')
+        if not data['elements']:
+            raise ValueError('No supported beam or truss elements found in the Abaqus file.')
+
+        is2 = data['domain'] == '2d'
+        node_type = 'beam2d' if is2 else 'beam3d'
+        secs = {}
+        for name, p in data['sections'].items():
+            e2 = p.get('e2')
+            secs[name] = Section(E=p['E'], rho=p['rho'], A=p['A'], I_y=p['I_y'], I_z=None if is2 else p['I_z'],
+                                 J=p['J'], poisson=p['poisson'], G=p.get('G'), m=p.get('m'),
+                                 e2=None if (is2 or e2 is None) else np.array(e2, dtype=float), name=name)
+
+        ncol = 2 if is2 else 3
+        node_matrix = np.array([[label] + list(x[:ncol]) for label, x in data['nodes'].items()], dtype=float)
+        element_matrix = np.array([[e['label'], e['n1'], e['n2']] for e in data['elements']], dtype=int)
+        sections = [secs[e['section']] for e in data['elements']]
+        element_types = [e['etype'] for e in data['elements']]
+
+        constraints = [Constraint(c['masters'], slave_nodes=c['slaves'], dofs=c['dofs'], node_type=node_type,
+                                  name=c['name']) for c in data['constraints']]
+        features = []
+        for f in data['features']:
+            if 'matrix' in f:
+                features.append(CustomMatrix(f['type'], f['nodes'], np.asarray(f['matrix']), dofs=f['dofs'],
+                                             name=f.get('name')))
+            else:
+                cl = {'k': Spring, 'c': Dashpot, 'm': PointMass}[f['type']]
+                features += [cl(f['nodes'], [d], f['value'], name=f.get('name')) for d in f['dofs']]
+
+        kwargs.setdefault('constraints', constraints or None)
+        kwargs.setdefault('features', features)
+        part = cls(node_matrix, element_matrix, sections=sections, element_types=element_types, **kwargs)
+        part.abaqus = data
+
+        if not return_forces:
+            return part
+
+        forces = [Force(f['nodes'], f['dof'], f['amp'], name=f['name']) for f in data['forces']]
+        for el in data['element_loads']:
+            els = part.elements if el['elements'] is None else part.get_elements(el['elements'])
+            direction = el['direction'][:2] if is2 else el['direction']
+            if el['option'] == 'gravity':
+                forces += create_nodal_load_from_element_load(els, g=el['g'], direction=direction, name=el['name'])
+            else:
+                q = el['value']
+                forces += create_nodal_load_from_element_load(els, fun=lambda sec, q=q: q, direction=direction,
+                                                              name=el['name'])
+        return part, forces
+
 
 def create_nodes(node_matrix):
     '''

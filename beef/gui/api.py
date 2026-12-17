@@ -5,6 +5,7 @@ from pathlib import Path
 
 from . import __version__
 from . import examples as ex
+from . import importers
 from . import model as gm
 from . import solve
 from .server import api
@@ -27,6 +28,17 @@ def examples(sess, p):
 @api('example')
 def example(sess, p):
     return ex.load_example(p.get('index', 0))
+
+
+@api('import_inp')
+def import_inp(sess, p):
+    """Abaqus or NovaFrame .inp file content -> GUI model (runs as a job: warnings go to the log)."""
+    text = p.get('text')
+    if not text:
+        raise UserError('No file content sent.')
+    importers.detect_format(text)       # fail fast on unknown files
+    name = p.get('name') or 'imported model'
+    return sess.run('import', f'import {name}', lambda: importers.import_inp(text, name), wait=30.0)
 
 
 @api('run')
